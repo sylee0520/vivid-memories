@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vivid Memories · ICLR 2027</title>
+<meta name="description" content="Fine-Grained Trajectory Memory for On-Policy Agent Self-Distillation. Research by Seongyun Lee and Minju Seo.">
+<link rel="stylesheet" href="style.css"></head>
+<body id="top">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="logo" viewBox="0 0 40 40"><g fill="none" stroke-width="2.6"><ellipse rx="9" ry="16" cx="12" cy="20" stroke="#9989ff" transform="rotate(-30 12 20)"/><ellipse rx="9" ry="16" cx="20" cy="20" stroke="#7652ff"/><ellipse rx="9" ry="16" cx="28" cy="20" stroke="#4122bc" transform="rotate(30 28 20)"/></g></symbol>
+<symbol id="doc" viewBox="0 0 24 24"><path d="M5 3h9l5 5v13H5z M14 3v6h5M9 13h6m-6 4h5"/></symbol>
+<symbol id="pics" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="m4 18 5-4 3 2 5-6 4 5"/></symbol>
+<symbol id="quote" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M3 17c0-7 2-10 8-12v3c-3 1-4 3-4 5h4v7H3zm11 0c0-7 2-10 8-12v3c-3 1-4 3-4 5h4v7h-8z"/></symbol>
+</defs></svg>
+<header><div><a class="brand" href="#top"><svg><use href="#logo"/></svg>Vivid Memories</a>
+<nav><a href="#abstract">Abstract</a><a href="#method">Method</a><a href="#results">Results</a><a href="#citation">Citation</a></nav>
+<a class="paper" href="paper.pdf" target="_blank"><svg><use href="#doc"/></svg>Paper PDF</a></div></header>
+<main>
+<div class="hero"><canvas aria-hidden="true"></canvas><div class="intro">
+<span class="venue"><span>✦</span> ICLR 2027</span>
+<h1>Vivid <em>Memories</em></h1>
+<p class="subtitle">Fine-Grained Trajectory Memory<br>for On-Policy Agent Self-Distillation</p>
+<div class="authors"><div>Seongyun Lee<small>KAIST AI</small></div><div>Minju Seo<small>LG AI Research</small></div></div>
+<div class="actions"><a class="primary" href="paper.pdf" target="_blank"><svg><use href="#doc"/></svg>Read paper</a><a href="figures.pdf" target="_blank"><svg><use href="#pics"/></svg>Figures</a><a href="#citation"><svg><use href="#quote"/></svg>BibTeX</a></div>
+</div></div>
+<section id="abstract" class="abstract"><h2>Abstract</h2>
+<p>An agent can make a mistake and repair it in the same rollout, yet a shared rollout advantage gives both actions identical credit. Compressing the rollout into a skill can also obscure the circumstances that distinguish the two decisions. We introduce <strong>VIVID</strong>, which preserves the agent’s own trajectories and uses individual turns twice during training.</p>
+<p>Before acting, the agent retrieves examples from successful and failed attempts in similar states. After each rollout, an offline judge labels the turns to scale their group-relative advantages without reversing their signs. At evaluation, the trained policy acts without retrieval or a judge.</p>
+<p>On AppWorld, ALFWorld, and Sokoban, VIVID outperforms Skill-SD by <strong>7.5 to 7.9 percentage points</strong> in mean pass@1 across three backbones. Replacing half of the successful precedents with examples from failed attempts raises mean pass@1 on Qwen3-4B from 66.7% to 72.0%.</p></section>
+<section id="method"><div class="eyebrow">Method</div><h2>Learning from a repair</h2>
+<p>In this AppWorld example, the agent earns a final reward of 0.5. Select a turn to see how the judge labeled each action.</p>
+<div class="demo"><div class="task">“Remind me one week before the April 15 birthday.”</div>
+<div class="choices" id="turns"><button aria-pressed="true">Look up birthday</button><button>Create reminder</button><button>Correct date</button></div>
+<div class="trace" aria-live="polite"><div class="date"><b>APR</b><span id="day"></span></div><div><b id="outcome"></b><p id="explain"></p></div></div></div>
+<p>VIVID retrieves up to four examples from each outcome pool. The policy sees what worked and what went wrong in similar states. After the rollout, each label, the magnitude of its judge score, and the diversity of sibling actions determine the turn’s weight. New examples become available at the next training step.</p>
+<a class="inline" href="figures.pdf#page=1" target="_blank">View the training diagram</a></section>
+<section id="results"><div class="eyebrow">Results</div><h2>Performance without retrieval</h2>
+<p>All methods use greedy decoding at evaluation. Select a backbone to compare pass@1 across three environments and their unweighted mean.</p>
+<div class="choices" id="models"><button>Qwen3-1.7B</button><button aria-pressed="true">Qwen3-4B</button><button>Llama-3.1-8B</button></div>
+<div class="chart"><div class="legend"><span>Vanilla GRPO</span><span>Skill-SD</span><span>VIVID</span></div><div id="bars"></div><p aria-live="polite" id="summary"></p></div>
+<a class="inline" href="paper.pdf#page=6" target="_blank">See all six methods in Table 1</a></section>
+<section id="citation"><h2>Citation</h2><div class="code"><button id="copy">Copy BibTeX</button><pre>@inproceedings{lee2027vivid,
+  title = {{Vivid Memories}: Fine-Grained Trajectory Memory
+           for On-Policy Agent Self-Distillation},
+  author = {Lee, Seongyun and Seo, Minju},
+  booktitle = {International Conference on Learning Representations},
+  year = {2027}
+}</pre></div></section>
+</main><footer><a class="brand" href="#top"><svg><use href="#logo"/></svg>Vivid Memories</a><a href="#top">Back to top</a></footer>
+<script src="app.js"></script></body></html>
