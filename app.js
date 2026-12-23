@@ -45,3 +45,21 @@ choose('models',1,(i,name)=>{
  $('#summary').textContent='On '+name+', VIVID improves mean pass@1 by '+(values[3][2]-values[3][1]).toFixed(1)+' percentage points over Skill-SD.'
 });
 $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText($('pre').textContent);$('#copy').textContent='Copied!'}catch{getSelection().selectAllChildren($('pre'));$('#copy').textContent='Selected · copy manually'}setTimeout(()=>$('#copy').textContent='Copy BibTeX',2300)}
+let adv=-1;
+function update(){
+ const f=Number($('#fork').value),bonus=1+.2*f,w=1.5*.6*bonus;
+ $('#fvalue').textContent='Fork score '+f.toFixed(3)+' · Turn weight '+w.toFixed(3);
+ $('#math').textContent=(adv<0?'−1':adv?'1':'0')+' × 1.5 × |−0.6| × '+bonus.toFixed(4).replace(/0+$/,'').replace(/\.$/,'')+' ≈ '+(adv*w).toFixed(3);
+ $('#meaning').textContent=adv<0?'Below the group mean, the wrong date receives negative credit. Keeping the minus sign on Q would reverse the penalty.':adv===0?'At the group mean, every multiplier gives zero. The judge cannot create a learning signal here by scaling the advantage.':'Above the group mean, the wrong date still receives positive credit. This is a limitation of sharing the rollout’s direction across turns.';
+}
+choose('advantages',0,i=>{adv=i-1;update()});$('#fork').onchange=update;
+const scores=[64.7,68,72,71,66.7];
+$('#ratios').innerHTML=scores.map((s,i)=>'<button aria-label="'+2*i+' successful, '+(8-2*i)+' failed or partial, pass at one '+s+' percent">'+2*i+' / '+(8-2*i)+'<span class="dots">'+Array.from({length:8},(_,k)=>'<i class="'+(k<2*i?'ok':'fail')+'"></i>').join('')+'</span><b>'+s.toFixed(1)+'%</b></button>').join('');
+choose('ratios',2,i=>{const diff=scores[i]-66.7;$('#ratioText').textContent=i===4?'Eight successes give the reference score of 66.7%.':2*i+' successful and '+(8-i*2)+' failed or partial attempts score '+Math.abs(diff).toFixed(1)+' points '+(diff>0?'above':'below')+' success-only retrieval.'});
+const tests=[
+[[['Full VIVID',72],['Successes only',66.7],['Final outcome labels only',65.5],['Compressed summaries',65]],'Retaining turns matters even when the policy has access to memory. Summaries lose more ground here than removing failed examples.'],
+[[['Full VIVID',72],['Retrieval only',68.8],['Weighting only',67.5],['Judge-free retrieval',64.5]],'Retrieval changes which actions the policy samples. Weighting changes how much those actions count. Combining them beats either one alone, but removing retrieval also removes prompt context.'],
+[[['Full VIVID',72],['Signed multiplier',68.8],['Prefix-only judge',68.2],['Scrambled labels',54.9]],'The prefix-only judge cannot see the outcome. Hindsight adds 3.8 points here. Scrambling the labels keeps the judge calls but drops below judge-free retrieval, suggesting that where each label lands matters.']];
+choose('studies',0,i=>{
+ const [rows,why]=tests[i];$('#ablation').innerHTML='<div class="test">Configuration<b>Pass@1</b><span>Δ pts</span></div>'+rows.map(([label,score])=>'<div class="test">'+label+'<b>'+score.toFixed(1)+'%</b><span>'+(score===72?'—':'−'+(72-score).toFixed(1))+'</span></div>').join('')+'<p>'+why+'</p>';
+});

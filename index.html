@@ -2,7 +2,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Vivid Memories · ICLR 2027</title>
 <meta name="description" content="Fine-Grained Trajectory Memory for On-Policy Agent Self-Distillation. Research by Seongyun Lee and Minju Seo.">
-<link rel="stylesheet" href="style.css"></head>
+<link rel="stylesheet" href="style.css?v=2"></head>
 <body id="top">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="logo" viewBox="0 0 40 40"><g fill="none" stroke-width="2.6"><ellipse rx="9" ry="16" cx="12" cy="20" stroke="#9989ff" transform="rotate(-30 12 20)"/><ellipse rx="9" ry="16" cx="20" cy="20" stroke="#7652ff"/><ellipse rx="9" ry="16" cx="28" cy="20" stroke="#4122bc" transform="rotate(30 28 20)"/></g></symbol>
@@ -11,7 +11,7 @@
 <symbol id="quote" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M3 17c0-7 2-10 8-12v3c-3 1-4 3-4 5h4v7H3zm11 0c0-7 2-10 8-12v3c-3 1-4 3-4 5h4v7h-8z"/></symbol>
 </defs></svg>
 <header><div><a class="brand" href="#top"><svg><use href="#logo"/></svg>Vivid Memories</a>
-<nav><a href="#abstract">Abstract</a><a href="#method">Method</a><a href="#results">Results</a><a href="#citation">Citation</a></nav>
+<nav><a href="#abstract">Abstract</a><a href="#method">Method</a><a href="#results">Results</a><a href="#analysis">Analysis</a><a href="#lessons">Lessons</a><a href="#citation">Citation</a></nav>
 <a class="paper" href="paper.pdf" target="_blank"><svg><use href="#doc"/></svg>Paper PDF</a></div></header>
 <main>
 <div class="hero"><canvas aria-hidden="true"></canvas><div class="intro">
@@ -30,13 +30,52 @@
 <div class="demo"><div class="task">“Remind me one week before the April 15 birthday.”</div>
 <div class="choices" id="turns"><button aria-pressed="true">Look up birthday</button><button>Create reminder</button><button>Correct date</button></div>
 <div class="trace" aria-live="polite"><div class="date"><b>APR</b><span id="day"></span></div><div><b id="outcome"></b><p id="explain"></p></div></div></div>
-<p>VIVID retrieves up to four examples from each outcome pool. The policy sees what worked and what went wrong in similar states. After the rollout, each label, the magnitude of its judge score, and the diversity of sibling actions determine the turn’s weight. New examples become available at the next training step.</p>
+<h3>Before acting, compare nearby decisions</h3>
+<p>Imagine scheduling a recurring meeting with Alex. Two earlier attempts look almost identical to the current state. One passes a name to the calendar API. The other passes a contact ID. A summary like “check the attendee” loses the exact distinction the agent needs.</p>
+<div class="pair">
+<div><span>Failed attempt · similarity 0.76</span><code>attendee_id=<b>"Alex"</b></code><small>The endpoint expects a contact ID.</small></div>
+<div><span>Successful attempt · similarity 0.78</span><code>attendee_id=<b>"c_15"</b></code><small>Use the ID returned by the lookup.</small></div></div>
+<p>In the new task, Alex’s ID is <code>c_47</code>. The useful pattern is to read the current lookup result. Copying <code>c_15</code> from the successful example would invite the wrong person.</p>
+<details><summary>How does VIVID choose eight past turns?</summary><p>A frozen MiniLM encoder maps the history before each action to a 384-dimensional vector. A FAISS index finds similar histories by cosine similarity. VIVID targets four turns from successful trajectories and four from failed or partial trajectories. The quota refers to the final outcome, so a failed attempt can still contribute a useful setup step.</p><p>Maximal marginal relevance balances similarity to the query against redundancy with examples already chosen. At most two turns come from a single task. The policy receives a fresh set at each turn. New rollouts enter the index at the next training step, so attempts collected together cannot retrieve each other.</p></details>
+<h3>After acting, decide how much each turn counts</h3>
+<p>For each task, the policy makes four attempts. GRPO compares each attempt’s reward with the group mean. An above-average attempt gets a positive advantage and a below-average one gets a negative advantage. Every action in the attempt starts with that same value.</p>
+<p>VIVID then scales it. An offline judge sees the completed trajectory and assigns a label, a signed score <i>Q</i>, and a short explanation to each turn. The label sets a base weight. The absolute score gates its strength. When sibling attempts take different actions at the same turn index, a diversity bonus increases the weight by up to 20%.</p>
+<div class="lab"><div class="eyebrow">Interactive example</div><h4>What happens to the wrong date?</h4>
+<p>The calendar accepted April 9. The judge marked the action as a critical error, with a label weight of 1.5 and a score of −0.6. Try changing the rollout advantage and the actions taken by the four siblings.</p>
+<strong style="font-size:14px">Illustrative rollout advantage</strong>
+<div class="choices" id="advantages"><button>−1</button><button>0</button><button>+1</button></div>
+<label for="fork">Sibling action counts</label>
+<select id="fork"><option value="0">4 · All choose the same action</option><option value="0.40563906223">3 + 1 · One takes a different action</option><option value="0.5" selected>2 + 2 · Two equal groups</option><option value="0.75">2 + 1 + 1 · Three distinct actions</option><option value="1">1 + 1 + 1 + 1 · Four different actions</option></select>
+<div class="calc" aria-live="polite"><span id="fvalue"></span><div id="math"></div><p id="meaning"></p></div></div>
+<p>This is the trade-off. A nonnegative weight preserves the direction set by the environment whenever the weight is positive. It can still reinforce a mistake inside an above-average attempt. Even when the advantage is zero, the turn can guide a future rollout through retrieval.</p>
 <a class="inline" href="figures.pdf#page=1" target="_blank">View the training diagram</a></section>
 <section id="results"><div class="eyebrow">Results</div><h2>Performance without retrieval</h2>
 <p>All methods use greedy decoding at evaluation. Select a backbone to compare pass@1 across three environments and their unweighted mean.</p>
 <div class="choices" id="models"><button>Qwen3-1.7B</button><button aria-pressed="true">Qwen3-4B</button><button>Llama-3.1-8B</button></div>
 <div class="chart"><div class="legend"><span>Vanilla GRPO</span><span>Skill-SD</span><span>VIVID</span></div><div id="bars"></div><p aria-live="polite" id="summary"></p></div>
 <a class="inline" href="paper.pdf#page=6" target="_blank">See all six methods in Table 1</a></section>
+<section id="analysis"><div class="eyebrow">Analysis</div><h2>Where do the gains come from?</h2>
+<p>The following comparisons use Qwen3-4B and report mean pass@1 across the three benchmarks. Each comparison asks a different question. The effects can overlap, so the score changes should not be added together.</p>
+<h3>How much failure should an agent see?</h3>
+<p>With eight examples per decision, replacing half of the successes with failures improves mean pass@1 by 5.3 points. Select a mix to compare it with the success-only setting.</p>
+<div class="mix"><div class="legend"><span>Successful</span><span>Failed or partial</span></div><div id="ratios" aria-label="Number of successful examples out of eight"></div><div id="ratioText" aria-live="polite"></div></div>
+<p>Six successes and two failures come within one point of the best split. The stronger conclusion is that both kinds of experience help. These five settings provide little reason to treat an exact 50/50 quota as universal.</p>
+<h3>What information survives compression?</h3>
+<p>Replacing raw turns with summaries costs seven points on Qwen3-4B and 6.5 on Llama-3.1-8B. Removing turn labels also hurts both models. The pattern fits the calendar example, where the exact arguments reveal <em>what changed</em> and the label tells the agent <em>how it went</em>.</p>
+<div class="study"><div class="choices" id="studies"><button>Memory</button><button>Learning signals</button><button>Judge</button></div><div id="ablation" aria-live="polite"></div></div>
+<a class="inline" href="paper.pdf#page=7" target="_blank">Explore the controls in Tables 2–4</a>
+<h3>Why keep the judge away from the sign?</h3>
+<p>Suppose the trajectory advantage is negative and the judge also gives an error a negative score. Multiplying those two negatives makes the error’s advantage positive. In the training logs, <strong>89.2% of critical errors with nonzero advantage</strong> occur in below-average trajectories. This is exactly where a signed multiplier can undo the penalty.</p>
+<p>The signed variant scores 68.8%, compared with 72.0% for magnitude-only weighting. The latter still has a blind spot. Among turns in below-average trajectories, 18.9% indicate progress or recovery. These useful decisions still inherit negative credit, even if a later agent can retrieve them.</p>
+<h3>Is the extra training time worth it?</h3>
+<div class="times"><div><b>+29%</b><span>Time per update vs. Vanilla GRPO</span><small>33.5 vs. 26 minutes</small></div><div><b>−41%</b><span>Time to 65% dev pass@1 vs. Skill-SD</span><small>56 vs. 95 hours</small></div></div>
+<p>Judging accounts for five of the 7.5 extra minutes per update. Yet VIVID reaches the chosen development target 39 hours earlier than Skill-SD. The comparisons have different baselines and stopping rules. Neither establishes that a full 200-step run is cheaper.</p>
+<a class="inline" href="paper.pdf#page=10" target="_blank">Read the cost analysis and limitations</a></section>
+<section id="lessons"><div class="eyebrow">Lessons</div><h2>What we would carry forward</h2>
+<article><h3>Keep the decision that made the difference.</h3><p>When a tool call fails, preserve its arguments, the preceding state, and the response. A later agent can then infer which field to change without copying a task-specific value.</p></article>
+<article><h3>Separate the memory of a failure from the verdict on a turn.</h3><p>A failed rollout can contain a correct lookup. A successful one can contain an error and its repair. Sample across outcomes, then inspect the local decisions inside each example.</p></article>
+<article><h3>Test what the policy remembers on its own.</h3><p>Turn retrieval off at evaluation. This makes it possible to tell whether training changed the policy or whether a better prompt helped it solve the task. For a low-cost starting point, try balanced retrieval without a judge. Here it reached 64.5%, close to Skill-SD’s 64.1%.</p></article>
+<p class="open"><strong>Open question</strong> Can a bounded memory retain rare repairs as old trajectories accumulate? The 200-step experiments test the mix of retrieved turns. They leave the choice of which records to discard unresolved.</p></section>
 <section id="citation"><h2>Citation</h2><div class="code"><button id="copy">Copy BibTeX</button><pre>@inproceedings{lee2027vivid,
   title = {{Vivid Memories}: Fine-Grained Trajectory Memory
            for On-Policy Agent Self-Distillation},
@@ -45,4 +84,4 @@
   year = {2027}
 }</pre></div></section>
 </main><footer><a class="brand" href="#top"><svg><use href="#logo"/></svg>Vivid Memories</a><a href="#top">Back to top</a></footer>
-<script src="app.js"></script></body></html>
+<script src="app.js?v=2"></script></body></html>
